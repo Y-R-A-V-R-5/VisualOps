@@ -1,0 +1,4 @@
+dataset: configs/construction-ppe.yaml
+root: data/raw          # download location
+test_images: 100        # held out from train ONLY if the download has no images/test
+cache: disk             # disk | ram | false. Stops images being re-decoded every epoch

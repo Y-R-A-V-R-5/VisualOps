@@ -1,0 +1,20 @@
+models:
+  yolo11s: yolo11s.pt
+  yolo26s: yolo26s.pt
+common:
+  epochs: 100
+  patience: 30
+  imgsz: 640
+  batch: 16          # halved automatically on GPU out-of-memory
+  device: auto       # auto | cpu | 0
+  workers: 4         # set to 0 automatically if the data loader crashes
+  seed: 42
+experiments:
+  sgd_baseline: {augment: light, optimizer: SGD, lr0: 0.01, momentum: 0.937}
+  adamw_cosine: {augment: light, optimizer: AdamW, lr0: 0.001, cos_lr: true, weight_decay: 0.0005}
+  adamw_frozen: {augment: strong, optimizer: AdamW, lr0: 0.001, cos_lr: true, freeze: 10}
+augmentation:
+  light: {hsv_h: 0.015, hsv_s: 0.5, hsv_v: 0.3, degrees: 0.0, translate: 0.1,
+          scale: 0.3, fliplr: 0.5, mosaic: 0.5, mixup: 0.0}
+  strong: {hsv_h: 0.015, hsv_s: 0.7, hsv_v: 0.4, degrees: 5.0, translate: 0.1,
+           scale: 0.5, fliplr: 0.5, mosaic: 1.0, mixup: 0.1, close_mosaic: 10}

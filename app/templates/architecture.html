@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Architecture{% endblock %}
+{% block body %}
+{% set data = card.data %}{% set ds = card.get("dataset") %}
+<h1>Model architecture</h1>
+<div class="tabs"><a href="#overview">Overview</a><a href="#dataset">Dataset</a><a href="#components">Components</a><a href="#training">Training configuration</a></div>
+
+<section class="panel" id="overview"><h2>Model overview</h2>
+<div class="flow">
+  <div><b>{{ card.base_model }}</b>model (single-stage YOLO detector)</div>
+  <div><b>{{ card.version }}</b>version, run {{ card.run }}</div>
+  <div><b>Object detection</b>task</div>
+  <div><b>{{ "{:,}".format(card.architecture.total_params) }}</b>parameters in {{ card.architecture.layers|length }} layers</div>
+</div>
+<p>Finds personal protective equipment, and its absence, in construction-site images. It returns a box, a class and a confidence score for each object, in one pass over the image. It was fine-tuned from pretrained weights on {{ card.classes|length }} classes at {{ card.imgsz }} px.</p>
+<p>It assists safety checks. It can miss or mislabel objects, so see the per-class results before relying on it.</p>
+</section>
+
+<section class="panel" id="dataset"><h2>Dataset</h2>
+<table>
+  <tr><th>Name</th><td>{{ ds.name if ds else "Not recorded" }}</td></tr>
+  <tr><th>Type</th><td>Images with bounding-box labels (YOLO format)</td></tr>
+  {% for split, count in data.splits.items() %}<tr><th>{{ split|title }} images</th><td>{{ count }}</td></tr>{% endfor %}
+  <tr><th>Classes ({{ card.classes|length }})</th><td>{{ card.classes|join(", ") }}</td></tr>
+  <tr><th>Model input</th><td>{{ card.imgsz }} × {{ card.imgsz }} px (letterboxed)</td></tr>
+  <tr><th>Source image formats</th><td>{{ ds.formats|join(", ") if ds else "Not recorded" }}</td></tr>
+  {% if ds %}<tr><th>Source width / height</th><td>{{ ds.width.min }}–{{ ds.width.max }} (median {{ ds.width.median }}) / {{ ds.height.min }}–{{ ds.height.max }} (median {{ ds.height.median }}) px</td></tr>{% endif %}
+  <tr><th>Small training boxes</th><td>{{ (data.small_object_share * 100)|round(1) }}% (under 32×32 px)</td></tr>
+  <tr><th>Mean training brightness</th><td>{{ data.mean_brightness }} of 255</td></tr>
+</table>
+<h3>Boxes per class</h3>
+{% if ds %}
+<div class="scroll"><table><tr><th>Class</th><th>Train</th><th>Validation</th><th>Test</th><th>Share of training</th></tr>
+  {% set total = ds.boxes.train|sum %}
+  {% for name in card.classes %}<tr><td>{{ name }}</td><td>{{ ds.boxes.train[loop.index0] }}</td><td>{{ ds.boxes.val[loop.index0] }}</td><td>{{ ds.boxes.test[loop.index0] }}</td>
+    <td><progress max="{{ total or 1 }}" value="{{ ds.boxes.train[loop.index0] }}"></progress> {{ "%.1f"|format(ds.boxes.train[loop.index0] / (total or 1) * 100) }}%</td></tr>{% endfor %}
+</table></div>
+{% else %}<p>Run <code>python -m src.main release</code> to record this.</p>{% endif %}
+</section>
+
+<section class="panel" id="components"><h2>Model components</h2>
+<div class="pipeline">
+  <div><b>Input</b>{{ card.imgsz }} px image</div><div><b>Backbone</b>extracts features</div>
+  <div><b>Neck</b>fuses scales</div><div><b>Head</b>predicts boxes</div>
+</div>
+<div class="scroll"><table class="wrap"><tr><th>Component</th><th>Description</th><th>Purpose</th><th>Role in the model</th><th>In this model</th></tr>
+  {% for c in components %}<tr><th>{{ c.name }}</th><td>{{ c.description }}</td><td>{{ c.purpose }}</td><td>{{ c.role }}</td>
+    <td>{{ c.layers }} layers, {{ "{:,}".format(c.params) }} parameters ({{ c.blocks|join(", ") }})</td></tr>{% endfor %}
+</table></div>
+<h3>Detection layers</h3>
+{% set head = card.get("head") %}
+{% if head %}<table class="wrap">
+  <tr><th>Approach</th><td>Anchor-free: each feature map location predicts box edges directly, with no preset anchor boxes.</td></tr>
+  <tr><th>Scales (strides)</th><td>{{ head.strides|join(", ") }} px. Small strides handle small objects.</td></tr>
+  <tr><th>Box regression</th><td>{% if head.reg_max > 1 %}Distribution over {{ head.reg_max }} bins per edge (DFL).{% else %}Direct distance to each edge (no DFL).{% endif %}</td></tr>
+  <tr><th>Duplicate removal</th><td>{% if head.end2end %}End-to-end head: one-to-one predictions, no non-maximum suppression.{% else %}Non-maximum suppression removes overlapping boxes.{% endif %}</td></tr>
+</table>{% else %}<p>Run <code>python -m src.main release</code> to record detection layer details.</p>{% endif %}
+<h3>Building blocks used</h3>
+<table class="wrap">{% for name, meaning in blocks %}<tr><th>{{ name }}</th><td>{{ meaning }}</td></tr>{% endfor %}</table>
+<details><summary>All layers</summary><div class="scroll"><table><tr><th>#</th><th>Type</th><th>Stage</th><th>Input from</th><th>Parameters</th></tr>
+  {% for x in card.architecture.layers %}<tr><td>{{ x.index }}</td><td>{{ x.type }}</td><td>{{ x.stage }}</td><td>{{ x["from"] }}</td><td>{{ "{:,}".format(x.params) }}</td></tr>{% endfor %}
+</table></div></details>
+</section>
+
+<section class="panel" id="training"><h2>Hyperparameters and training configuration</h2>
+<p>Values recorded for run {{ card.run }}.</p>
+<div class="tabs sub">{% for group in parameters %}<a href="#p{{ loop.index }}">{{ group }}</a>{% endfor %}</div>
+{% for group, rows in parameters.items() %}
+<div id="p{{ loop.index }}"><h3>{{ group }}</h3>
+<div class="scroll"><table class="wrap params"><tr><th>Parameter</th><th>Value</th><th>Description and effect</th></tr>
+  {% for name, value, what, effect in rows %}<tr><td><code>{{ name }}</code></td><td>{{ value }}</td><td>{{ what }} {{ effect }}</td></tr>{% endfor %}
+</table></div></div>
+{% endfor %}
+</section>
+{% endblock %}

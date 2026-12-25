@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block body %}
+<h1>History</h1>
+<div class="tabs"><a href="#runs">Training runs</a><a href="#tuning">Tuning trials</a><a href="#releases">Releases and evaluations</a><a href="#predictions">Predictions</a></div>
+{% set scores = {} %}{% for r in card.comparison %}{% set _ = scores.update({r.run: r}) %}{% endfor %}
+
+<section class="panel" id="runs"><h2>Training runs (current release)</h2>
+{% if card.get("runs") %}<div class="scroll"><table><tr><th>Run</th><th>Optimizer</th><th>Epochs run / set</th><th>Finished (UTC)</th><th>Val mAP@50-95</th><th>Test mAP@50-95</th></tr>
+  {% for r in card.runs %}<tr><td>{{ r.run }}</td><td>{{ r.optimizer }}</td><td>{{ r.epochs_run }} / {{ r.epochs_configured }}</td><td>{{ r.finished }}</td>
+    <td>{{ scores[r.run].val_mAP50_95 }}</td><td>{{ scores[r.run].test_mAP50_95 }}</td></tr>{% endfor %}
+</table></div>{% else %}<div class="empty"><b>This release has no run records yet.</b><br>Stop the app, run <code>python -m src.main release</code>, then start it again.</div>{% endif %}
+</section>
+
+<section class="panel" id="tuning"><h2>Tuning trials</h2>
+{% if card.get("trials") %}<div class="scroll"><table><tr><th>Trial</th><th>State</th><th>Val mAP@50-95</th><th>Parameters</th></tr>
+  {% for t in card.trials %}<tr><td>{{ t.number }}</td><td>{{ t.state }}</td><td>{{ "%.4f"|format(t.value) if t.value is not none else "–" }}</td>
+    <td>{% for k, v in t.items() if k.startswith("params_") %}{{ k[7:] }}={{ "%.4g"|format(v) if v is not none else "–" }}{{ ", " if not loop.last }}{% endfor %}</td></tr>{% endfor %}
+</table></div>{% else %}<div class="empty">This release has no tuning trials. They appear after a release that includes a tuned model.</div>{% endif %}
+</section>
+
+<section class="panel" id="releases"><h2>Releases and evaluations</h2>
+<div class="scroll"><table><tr><th>Version</th><th>Run</th><th>Test mAP@50</th><th>Test mAP@50-95</th><th>Registered (UTC)</th></tr>
+  {% for m in models %}<tr><td>{{ m.version }}</td><td>{{ m.run }}</td><td>{{ m.test_map50 }}</td><td>{{ m.test_map50_95 }}</td><td>{{ m.registered_at.strftime("%Y-%m-%d %H:%M") }}</td></tr>{% endfor %}
+</table></div>
+</section>
+
+<section class="panel" id="predictions"><h2>Predictions ({{ total }})</h2>
+{% if rows %}<div class="scroll"><table><tr><th>#</th><th>Time (UTC)</th><th>File</th><th>Objects</th><th>ms</th><th>Model</th></tr>
+  {% for r in rows %}<tr><td><a href="/history/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ r.filename }}</td><td>{{ r.count }}</td><td>{{ r.latency_ms }}</td><td>{{ versions[r.model_id] }}</td></tr>{% endfor %}
+</table></div>{% else %}<div class="empty">No predictions yet. <a href="/">Detect an image</a></div>{% endif %}
+<p>{% if page_no > 1 %}<a href="?page={{ page_no - 1 }}#predictions">Newer</a>{% endif %}
+  Page {{ page_no }} of {{ pages }}
+  {% if page_no < pages %}<a href="?page={{ page_no + 1 }}#predictions">Older</a>{% endif %}</p>
+</section>
+{% endblock %}

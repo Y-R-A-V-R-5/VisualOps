@@ -1,0 +1,52 @@
+# VisionOps - runtime dependencies (Windows workstation)
+# Requires Python 3.12+ (scipy==1.18.0). Confirm with: python --version
+# Test in a NEW venv before relying on it. Do not apply over .cv310.
+#
+# PyTorch is managed separately. Install it BEFORE this file:
+#   torch==2.12.0.dev20260408+cu128
+#   torchvision==0.27.0.dev20260407+cu128
+#   torchaudio==2.11.0.dev20260407+cu128
+
+# --- Computer Vision and Deep Learning ---
+ultralytics==8.4.63
+# Both OpenCV packages share the cv2 folder: keep versions identical.
+opencv-python==4.13.0.92
+opencv-contrib-python==4.13.0.92
+Pillow==12.2.0
+# Uncomment only if VisionOps imports mediapipe:
+# mediapipe==1.1.1
+
+# --- Data Processing ---
+numpy==2.3.5
+scipy==1.18.0
+pandas==2.2.3
+scikit-learn==1.9.0
+
+# --- API and Backend ---
+fastapi==0.168.3
+uvicorn==0.56.0
+pydantic==2.14.4
+# For file uploads, pin the version shown by: pip show python-multipart
+# python-multipart==
+
+# --- Database and ORM ---
+SQLAlchemy==2.1.10
+alembic==1.20.1
+# Add a driver if you use a server database (e.g. PostgreSQL: psycopg)
+
+# --- Dashboard and Visualization ---
+streamlit==1.68.0
+matplotlib==3.10.8
+altair==6.4.0
+
+# --- Experiment Tracking and Optimization ---
+optuna==5.1.0
+
+# --- GPU and System Monitoring ---
+psutil==7.2.2
+nvidia-ml-py==13.610.43
+
+# --- Utilities ---
+PyYAML==6.0.3
+python-dotenv==1.2.2
+loguru==0.8.0

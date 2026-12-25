@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Performance{% endblock %}
+{% macro num(v, d=4) %}{{ ("%.*f"|format(d, v)) if v is not none else "–" }}{% endmacro %}
+{% block body %}
+<h1>Performance</h1>
+<div class="tabs"><a href="#metrics">Metrics</a><a href="#classes">Per class</a><a href="#compare">Comparison</a><a href="#cpu">Compression</a><a href="#plots">Plots</a></div>
+
+<section class="panel" id="metrics"><h2>Evaluation metrics (object detection)</h2>
+{% for split, label in [("test", "Test data"), ("val", "Validation data")] %}
+<h3>{{ label }}</h3>
+<div class="flow">{% for key, name, definition, measures, reading in metrics %}{% if key and card.metrics.get(split ~ "_" ~ key) is not none %}
+  <div class="tile"><b>{{ num(card.metrics[split ~ "_" ~ key]) }}</b>{{ name }}
+    <div class="meter"><i style="width:{{ card.metrics[split ~ "_" ~ key] * 100 }}%"></i></div>
+    {% if split == "test" %}<small>{{ definition }} {{ reading }}</small>{% endif %}</div>{% endif %}{% endfor %}</div>
+{% endfor %}
+<details><summary>All metric definitions, including IoU</summary>
+<div class="scroll"><table class="wrap"><tr><th>Metric</th><th>Definition</th><th>Measures</th><th>Reading it</th></tr>
+  {% for _, name, definition, measures, reading in metrics %}<tr><th>{{ name }}</th><td>{{ definition }}</td><td>{{ measures }}</td><td>{{ reading }}</td></tr>{% endfor %}
+</table></div></details>
+</section>
+
+<section class="panel" id="classes"><h2>Per-class performance (test)</h2>
+<div class="scroll"><table><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>mAP@50</th><th>mAP@50-95</th><th>Test boxes</th></tr>
+  {% for r in per_class %}<tr><td>{{ r["class"] }}</td><td>{{ num(r.precision) }}</td><td>{{ num(r.recall) }}</td><td>{{ num(r.f1) }}</td><td>{{ num(r.mAP50) }}</td><td>{{ num(r.mAP50_95) }}</td><td>{{ r.get("support") if r.get("support") is not none else "–" }}</td></tr>{% endfor %}
+</table></div>
+<p>Classes without test boxes are not listed. Results from very few boxes are unreliable.</p>
+</section>
+
+<section class="panel" id="compare"><h2>Every model against the champion</h2>
+<p>All runs use the same splits and protocol. The champion is chosen on validation mAP@50-95. Under each value: difference from the champion (relative change). <span class="better">Green is better</span>, <span class="worse">red is worse</span>; for latency, size, parameters, GFLOPs and overfit gap, lower is better.</p>
+<div class="scroll"><table><tr><th>Run</th><th>Architecture</th>{% for _, label, higher in columns %}<th>{{ label }} {{ "↑" if higher else "↓" }}</th>{% endfor %}</tr>
+  {% for r in comparison %}<tr {% if r.is_champion %}class="champion"{% endif %}>
+    <td>{{ r.run }}{% if r.is_champion %} <span class="badge">Champion</span>{% endif %}</td><td>{{ r.model }}</td>
+    {% for c in r.cells %}<td>{{ c.value if c.value is not none else "–" }}
+      {% if c.delta is not none %}<small class="{{ c.state }}">{{ "%+.4g"|format(c.delta) }}{% if c.percent is not none %} ({{ "%+.1f"|format(c.percent) }}%){% endif %}</small>{% endif %}</td>{% endfor %}
+  </tr>{% endfor %}
+</table></div>
+<h3>Test mAP@50-95</h3>
+<table class="bars">{% for r in comparison %}<tr><th>{{ r.run }}{{ " (champion)" if r.is_champion }}</th><td><progress max="1" value="{{ r.test_mAP50_95 }}"></progress></td><td>{{ num(r.test_mAP50_95) }}</td></tr>{% endfor %}</table>
+</section>
+
+<section class="panel" id="cpu"><h2>Compression and CPU performance</h2>
+{% if compression %}
+<p>Champion exported to ONNX (FP32), then quantised to INT8. Both measured on CPU with one image at a time.</p>
+<div class="flow"><div><b>{{ num(compression.ratio, 2) }}×</b>compression ratio</div><div><b>{{ num(compression.reduction, 1) }}%</b>size reduction</div></div>
+<div class="scroll"><table class="bars"><tr><th>Measure</th><th>Original (FP32)</th><th>Compressed (INT8)</th></tr>
+  {% for r in compression.rows %}<tr><th>{{ r.label }}</th>
+    {% for v in [r.full, r.small] %}<td>{% if v is not none %}<progress max="{{ r.max or 1 }}" value="{{ v }}"></progress> {{ v }}{% else %}Not measured{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <tr><th>Memory consumption</th><td>Not measured</td><td>Not measured</td></tr>
+</table></div>
+<p>The app serves the PyTorch model, not the ONNX files.</p>
+{% else %}<p>No compression results in this release.</p>{% endif %}
+</section>
+
+<section class="panel" id="plots"><h2>Performance plots</h2>
+<p>Curve and matrix plots come from the test evaluation and replace training-run copies with the same name. Loss and mAP curves are per epoch from the champion's training run (validation data). Select a plot to zoom.</p>
+<div class="tabs sub"><a href="#g-curves">Score curves</a><a href="#g-matrix">Confusion matrices</a><a href="#g-train">Training history</a></div>
+<div class="plots" id="g-curves">
+{% for p in plots if "Curve" in p.title %}<figure><figcaption>{{ p.title }}</figcaption>
+  <button type="button" class="zoomable" data-title="{{ p.title }}" aria-label="Zoom {{ p.title }}"><img src="/plots/{{ p.file }}" alt="{{ p.title }}" loading="lazy"></button></figure>{% endfor %}
+</div>
+<div class="plots" id="g-matrix">
+{% for p in plots if "Matrix" in p.title %}<figure><figcaption>{{ p.title }}</figcaption>
+  <button type="button" class="zoomable" data-title="{{ p.title }}" aria-label="Zoom {{ p.title }}"><img src="/plots/{{ p.file }}" alt="{{ p.title }}" loading="lazy"></button></figure>{% endfor %}
+</div>
+<div class="plots" id="g-train">
+{% for p in plots if "Curve" not in p.title and "Matrix" not in p.title %}<figure><figcaption>{{ p.title }}</figcaption>
+  <button type="button" class="zoomable" data-title="{{ p.title }}" aria-label="Zoom {{ p.title }}"><img src="/plots/{{ p.file }}" alt="{{ p.title }}" loading="lazy"></button></figure>{% endfor %}
+{% for chart in curves %}<figure><figcaption>{{ chart.title }}</figcaption>
+  <button type="button" class="zoomable" data-title="{{ chart.title }}" aria-label="Zoom {{ chart.title }}">
+  <svg viewBox="0 0 600 400" role="img" aria-label="{{ chart.title }}">
+    <path class="axis" d="M60 30V340H580"/>
+    <text x="54" y="35" text-anchor="end">{{ chart.top }}</text><text x="54" y="344" text-anchor="end">0</text>
+    <text x="60" y="360">{{ chart.first }}</text><text x="580" y="360" text-anchor="end">{{ chart.last }}</text><text x="320" y="360" text-anchor="middle">epoch</text>
+    {% for line in chart.lines %}<polyline class="s{{ loop.index }}" points="{{ line.points }}"/>
+      {% for x, y in line.dots %}<circle class="s{{ loop.index }}" cx="{{ x }}" cy="{{ y }}" r="4"/>{% endfor %}
+      <text class="s{{ loop.index }} key" x="{{ 60 + loop.index0 * 120 }}" y="388">● {{ line.label }}</text>{% endfor %}
+  </svg></button></figure>{% endfor %}
+</div>
+</section>
+
+<dialog id="zoom">
+  <header><strong></strong>
+    <button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="reset">Reset</button>
+    <button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="close">Close</button></header>
+  <div class="stage"></div>
+</dialog>
+{% endblock %}

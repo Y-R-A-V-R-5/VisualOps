@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VisionOps: {% block title %}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; } catch {}</script>
+</head>
+<body>
+  <header class="top">
+    <nav>
+      <span class="brand">VisionOps</span>
+      {% for href, label in [("/", "Detect"), ("/architecture", "Architecture"), ("/performance", "Performance"), ("/history", "History")] %}
+      <a href="{{ href }}" {% if request.url.path == href or (href != "/" and request.url.path.startswith(href)) %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      <span class="tools">model {{ card.version }}<button type="button" id="theme">Light / dark</button></span>
+    </nav>
+    <div class="tape"></div>
+  </header>
+  <main>{% block body %}{% endblock %}</main>
+  <script src="/static/ui.js?v={{ asset_version }}" defer></script>
+  <script src="/static/zoom.js?v={{ asset_version }}" defer></script>
+</body>
+</html>

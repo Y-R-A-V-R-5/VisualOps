@@ -1,0 +1,9 @@
+{
+  "baseline": "yolo26s__sgd_baseline",
+  "params": {
+    "lr0": 0.004622589001020831,
+    "weight_decay": 2.6587543983272695e-05,
+    "momentum": 0.86818249672071,
+    "mosaic": 0.18340450985343382
+  }
+}

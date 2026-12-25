@@ -1,0 +1,7 @@
+trials: 10
+epochs: 25        # per trial. The final model uses common.epochs from train.yaml
+space:            # write decimals in full: YAML reads 1e-4 as text
+  lr0: {low: 0.0001, high: 0.01, log: true}
+  weight_decay: {low: 0.00001, high: 0.001, log: true}
+  momentum: {low: 0.85, high: 0.95}
+  mosaic: {low: 0.0, high: 1.0}

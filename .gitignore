@@ -1,0 +1,96 @@
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+.cv310/
+
+# ==============================
+# Jupyter Notebook
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# IDE & Editors
+# ==============================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==============================
+# Environment & Secrets
+# ==============================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ==============================
+# ML Experiments & Outputs
+# ==============================
+runs/
+wandb/
+mlruns/
+lightning_logs/
+tensorboard/
+outputs/
+logs/
+*.log
+
+# ==============================
+# Model Weights & Checkpoints
+# ==============================
+*.pt
+*.pth
+*.onnx
+*.engine
+*.torchscript
+*.tflite
+*.h5
+*.safetensors
+
+# ==============================
+# Dataset & Large Data
+# ==============================
+datasets/
+dataset/
+data/
+*.zip
+*.rar
+*.7z
+
+# ==============================
+# Cache
+# ==============================
+.cache/
+.cache_yolo/
+__cache__/
+*.cache
+
+# ==============================
+# OS Generated Files
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# Build & Distribution
+# ==============================
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

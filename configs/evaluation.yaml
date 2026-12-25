@@ -1,0 +1,8 @@
+selection_metric: val_mAP50_95   # picks the champion (never the test split)
+min_test_mAP50_95: 0.30          # release gate
+max_regression: 0.01             # allowed drop against the currently released model
+benchmark_images: 50
+conf: 0.25                       # default confidence shipped with the model
+compression:
+  enabled: true                  # report ONNX FP32 vs INT8
+  calibration_images: 100

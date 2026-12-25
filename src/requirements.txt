@@ -1,0 +1,8 @@
+torch
+ultralytics>=8.4
+pandas
+pyyaml
+opencv-python
+optuna
+onnx
+onnxruntime

@@ -1,0 +1,11 @@
+# Overrides used by --quick: proves the code runs. The model it makes is useless.
+train:
+  models: {yolo11n: yolo11n.pt}
+  common: {epochs: 1, imgsz: 160, batch: 8, workers: 0, fraction: 0.05}
+  experiments:
+    adamw_cosine: {augment: light, optimizer: AdamW, lr0: 0.001, cos_lr: true}
+tuning: {trials: 2, epochs: 1}
+evaluation:
+  min_test_mAP50_95: 0.0
+  benchmark_images: 5
+  compression: {enabled: true, calibration_images: 8}

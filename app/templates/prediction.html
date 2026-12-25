@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import table %}
+{% block title %}Prediction {{ row.id }}{% endblock %}
+{% block body %}
+<h1>Detection result {{ row.id }}</h1>
+<p class="lead">{{ row.filename }}: {{ row.count }} objects in {{ row.latency_ms }} ms, confidence at least {{ row.conf }}.</p>
+<div class="panel result">
+  <img src="/history/{{ row.id }}/image" alt="Image with detected boxes">
+  <div>{{ table(row.detections) }}</div>
+</div>
+<p><a href="/">Detect another image</a> or <a href="/history#predictions">view all history</a></p>
+{% endblock %}
